@@ -79,7 +79,7 @@
 <section class="section" id="habits"><div class="card"><h2>Habit tracker</h2><p class="sub">Tap each day you did the habit. An empty day is just an empty day.</p><form id="habitForm" class="flex"><input id="habitName" placeholder="New habit (e.g., Drink water)" required><button class="primary">Add</button></form></div><div id="habitList"></div></section>
 <section class="section" id="brain"><div class="card"><h2>Brain dump 🧠</h2><p class="sub">No organizing required. Just get it out of your head.</p><textarea id="brainInput" rows="5" placeholder="Ideas, worries, things to remember, random thoughts..."></textarea><div class="actions"><button class="primary" onclick="addNote(false)">Save thought</button><button onclick="brainToTask()">Turn into task</button></div></div><div class="card"><h2>Saved thoughts</h2><div id="notesList"></div></div></section>
 <section class="section" id="settings"><div class="card" id="cloudPanel">
-<h2>☁️ Softly Cloud 6.1 — safer sync</h2>
+<h2>☁️ Softly Cloud 8.0.1 — safer sync</h2>
 <p class="sub">Sign in on your computer and phone with the same Softly account. Your current browser data stays local until you choose how to begin.</p>
 <div id="cloudStatus" class="planner-tip" role="status" aria-live="polite">Connecting…</div>
 <div id="cloudAuth" class="stack" style="display:none">
@@ -408,7 +408,7 @@ status('Saved to cloud ✓ '+new Date().toLocaleTimeString());return true;
 }catch(e){status('Cloud save failed: '+e.message+'. Your local data remains available.');return false}
 finally{busy=false;if(pending&&active&&!conflict){pending=false;queueUpload()}}
 }
-function queueUpload(){clearTimeout(timer);timer=setTimeout(upload,1000)}
+function queueUpload(){clearTimeout(timer);timer=setTimeout(()=>{timer=null;upload()},1000)}
 const originalSave=save;
 save=function(){originalSave();if(active){dirty=true;queueUpload()}};
 window.softlySignUp=async()=>{
@@ -478,14 +478,16 @@ if(!error)status(user?(active?'Cloud sync enabled. Tap Refresh from cloud to get
 }
 async function checkForUpdates(){
 if(!active||!user||busy||dirty||timer||conflict||document.visibilityState==='hidden')return;
+busy=true;
 try{
-const r=await remote();if(!valid(r))return;
+const r=await remote();if(!active||dirty||timer||conflict||!valid(r))return;
 if(baseline===null){if(signature(data)===signature(r))setBaseline(r);else{conflict=true;status('⚠️ Cloud and local data differ. Export a backup and choose Refresh from cloud.')}return}
 if(signature(r)!==baseline){
 if(signature(data)!==baseline){conflict=true;status('⚠️ Sync conflict detected. Export a backup before choosing Refresh from cloud.');return}
 data=r;originalSave();setBaseline(r);status('Updated automatically from cloud ✓ '+new Date().toLocaleTimeString());
 }
 }catch(e){status('Cloud check failed: '+e.message)}
+finally{busy=false;if(pending&&active&&!conflict){pending=false;queueUpload()}}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkForUpdates()});
 window.addEventListener('focus',checkForUpdates);
